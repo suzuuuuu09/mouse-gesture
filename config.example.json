@@ -1,0 +1,61 @@
+{
+  "gestures": {
+    "L": {
+      "action": "back",
+      "label": "戻る"
+    },
+    "R": {
+      "action": "forward",
+      "label": "進む"
+    },
+    "U": {
+      "action": "openLinkInNewTab",
+      "label": "リンクを新タブで開く"
+    },
+    "D": {
+      "action": "newTab",
+      "label": "新規タブ"
+    },
+    "DR": {
+      "action": "closeTab",
+      "label": "タブを閉じる"
+    },
+    "RD": {
+      "action": "searchSelectedText",
+      "label": "選択テキストを検索"
+    },
+    "RL": {
+      "action": "reopenClosedTab",
+      "label": "閉じたタブを復元"
+    },
+    "UD": {
+      "action": "reload",
+      "label": "再読み込み"
+    },
+    "UL": {
+      "action": "previousTab",
+      "label": "前のタブ"
+    },
+    "UR": {
+      "action": "nextTab",
+      "label": "次のタブ"
+    }
+  },
+  "targetApps": {
+    "darwin": [
+      "app.zen-browser.zen",
+      "company.thebrowser.dia",
+      "company.thebrowser.Browser",
+      "org.mozilla.firefox",
+      "org.mozilla.floorp",
+      "com.google.Chrome",
+      "com.apple.Safari",
+      "com.brave.Browser",
+      "com.microsoft.edgemac",
+      "ai.perplexity.comet",
+      "com.kagi.kagimacOS",
+      "net.imput.helium"
+    ],
+    "linux": []
+  }
+}
