@@ -400,6 +400,13 @@ final class GestureController {
   private let dragRevealThreshold: CGFloat = 12.0
   private let directionThreshold: CGFloat = 45.0
 
+  // Click-through overlay windows must not win the first-hit check in
+  // isCursorOverFrontmostTargetApp. OmniWM only counts at the normal layer:
+  // its bar and control windows sit at higher layers and stay interactive.
+  private let ignoredOverlayOwnerNames: Set<String> = ["borders"]
+  private let ignoredNormalLayerOverlayOwnerNames: Set<String> = ["OmniWM"]
+  private let ignoredNormalLayerOverlayBundleIDs: Set<String> = ["com.barut.OmniWM"]
+
   private let config: EffectiveConfig
 
   init(config: EffectiveConfig) {
@@ -418,6 +425,25 @@ final class GestureController {
           config.targetBundleIDs.contains(id)
     else { return nil }
     return app
+  }
+
+  private func isIgnoredOverlayWindow(info: [String: Any], ownerPID: pid_t, layer: Int) -> Bool {
+    let ownerName = info[kCGWindowOwnerName as String] as? String
+    if let ownerName, ignoredOverlayOwnerNames.contains(ownerName) {
+      return true
+    }
+
+    guard layer == 0 else { return false }
+
+    if let ownerName, ignoredNormalLayerOverlayOwnerNames.contains(ownerName) {
+      return true
+    }
+    if let bundleID = NSRunningApplication(processIdentifier: ownerPID)?.bundleIdentifier,
+       ignoredNormalLayerOverlayBundleIDs.contains(bundleID) {
+      return true
+    }
+
+    return false
   }
 
   func isCursorOverFrontmostTargetApp(at point: CGPoint, app: NSRunningApplication) -> Bool {
@@ -440,10 +466,6 @@ final class GestureController {
         continue
       }
 
-      if (info[kCGWindowOwnerName as String] as? String) == "borders" {
-        continue
-      }
-
       let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue ?? 0
       if layer >= 1000 {
         continue
@@ -455,9 +477,13 @@ final class GestureController {
         continue
       }
 
-      if bounds.contains(point) {
-        return layer == 0 && ownerPID == app.processIdentifier
+      guard bounds.contains(point) else { continue }
+
+      if isIgnoredOverlayWindow(info: info, ownerPID: ownerPID, layer: layer) {
+        continue
       }
+
+      return layer == 0 && ownerPID == app.processIdentifier
     }
 
     return false
@@ -626,6 +652,8 @@ final class GestureController {
 
   func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
     if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+      let reason = type == .tapDisabledByTimeout ? "timeout" : "user input"
+      logLine("event tap disabled (\(reason)); re-enabling")
       cancelTracking()
       if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
       return Unmanaged.passUnretained(event)
