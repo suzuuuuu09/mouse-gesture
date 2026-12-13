@@ -566,17 +566,25 @@ final class GestureController {
 
       let raw = pb.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
       guard !raw.isEmpty,
-            let url = self.makeGoogleSearchURL(for: raw),
-            let appURL = app.bundleURL
+            let url = self.makeGoogleSearchURL(for: raw)
       else {
         self.restorePasteboard(pb, snapshot: snapshot, expectedChangeCount: afterCopyCount)
         return
       }
 
-      NSWorkspace.shared.open([url], withApplicationAt: appURL, configuration: NSWorkspace.OpenConfiguration())
+      pb.clearContents()
+      pb.setString(url.absoluteString, forType: .string)
+      let afterURLWriteCount = pb.changeCount
 
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-        self.restorePasteboard(pb, snapshot: snapshot, expectedChangeCount: afterCopyCount)
+      self.sendKey(17) // Cmd+T
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+        self.sendKey(9) // Cmd+V
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+          self.sendKey(36, flags: []) // Return
+          DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            self.restorePasteboard(pb, snapshot: snapshot, expectedChangeCount: afterURLWriteCount)
+          }
+        }
       }
     }
   }
