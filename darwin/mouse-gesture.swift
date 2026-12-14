@@ -403,7 +403,11 @@ final class GestureController {
   // Click-through overlay windows must not win the first-hit check in
   // isCursorOverFrontmostTargetApp. OmniWM only counts at the normal layer:
   // its bar and control windows sit at higher layers and stay interactive.
+  // NotificationCenter covers the screen with a transparent window while a
+  // notification banner is shown; its owner name is localized, so match by
+  // bundle ID instead.
   private let ignoredOverlayOwnerNames: Set<String> = ["borders"]
+  private let ignoredOverlayBundleIDs: Set<String> = ["com.apple.notificationcenterui"]
   private let ignoredNormalLayerOverlayOwnerNames: Set<String> = ["OmniWM"]
   private let ignoredNormalLayerOverlayBundleIDs: Set<String> = ["com.barut.OmniWM"]
 
@@ -430,6 +434,10 @@ final class GestureController {
   private func isIgnoredOverlayWindow(info: [String: Any], ownerPID: pid_t, layer: Int) -> Bool {
     let ownerName = info[kCGWindowOwnerName as String] as? String
     if let ownerName, ignoredOverlayOwnerNames.contains(ownerName) {
+      return true
+    }
+    if let bundleID = NSRunningApplication(processIdentifier: ownerPID)?.bundleIdentifier,
+       ignoredOverlayBundleIDs.contains(bundleID) {
       return true
     }
 
